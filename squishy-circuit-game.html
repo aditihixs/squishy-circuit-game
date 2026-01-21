@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Squishy Circuits Game</title>
+<style>
+body {
+  font-family: Arial;
+  background: #f2f2f2;
+  text-align: center;
+}
+
+.scene {
+  position: relative;
+  width: 800px;
+  height: 600px;
+  background: white;
+  margin: auto;
+  border: 2px solid #ccc;
+  border-radius: 12px;
+}
+
+/* Battery */
+.battery {
+  position: absolute;
+  top: 30px;
+  left: 300px;
+  width: 200px;
+  height: 70px;
+  background: #222;
+  color: white;
+  border-radius: 8px;
+  line-height: 70px;
+  font-weight: bold;
+}
+.plus { float: left; margin-left: 10px; color: red; }
+.minus { float: right; margin-right: 10px; }
+
+/* Battery dropzone (danger) */
+.battery-zone {
+  position: absolute;
+  top: 30px;
+  left: 300px;
+  width: 200px;
+  height: 70px;
+}
+
+/* Wires */
+.wire-red, .wire-black {
+  position: absolute;
+  width: 6px;
+  height: 120px;
+  top: 100px;
+}
+.wire-red { background: red; left: 360px; }
+.wire-black { background: black; left: 440px; }
+
+/* Playdoh */
+.playdoh {
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  background: #4fa8ff;
+  border-radius: 50%;
+  top: 220px;
+  border: 3px solid #2d6aa0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+}
+.left { left: 300px; }
+.right { left: 420px; }
+
+/* LED BELOW playdoh */
+.led {
+  position: absolute;
+  top: 380px;
+  left: 360px;
+  width: 120px;
+  text-align: center;
+}
+
+/* LED bulb */
+.bulb {
+  width: 80px;
+  height: 80px;
+  background: #ddd;
+  border-radius: 50%;
+  margin: auto;
+  transition: 0.3s;
+}
+.on {
+  background: yellow;
+  box-shadow: 0 0 30px gold;
+}
+.blown {
+  background: darkred;
+}
+
+/* LED legs (one long, one short) */
+.legs {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: -5px;
+}
+.leg-line.long {
+  width: 4px;
+  height: 110px;
+  background: silver;
+}
+.leg-line.short {
+  width: 4px;
+  height: 70px;
+  background: silver;
+}
+
+/* Controls */
+.controls {
+  margin-top: 10px;
+}
+
+.leg-choice {
+  display: inline-block;
+  padding: 8px 14px;
+  border: 2px dashed #666;
+  margin: 10px;
+  cursor: grab;
+  background: white;
+}
+</style>
+</head>
+
+<body>
+
+<h2>Squishy Circuits Game</h2>
+
+<div class="scene">
+
+  <!-- Battery -->
+  <div class="battery">
+    <span class="plus">+</span>
+    <span class="minus">–</span>
+  </div>
+
+  <!-- Hidden battery danger zone -->
+  <div class="battery-zone"
+       ondrop="batteryDrop(event)"
+       ondragover="allowDrop(event)">
+  </div>
+
+  <!-- Wires -->
+  <div class="wire-red"></div>
+  <div class="wire-black"></div>
+
+  <!-- Playdoh -->
+  <div class="playdoh left"
+       ondrop="drop(event,'red')" ondragover="allowDrop(event)">
+    Playdoh
+  </div>
+
+  <div class="playdoh right"
+       ondrop="drop(event,'black')" ondragover="allowDrop(event)">
+    Playdoh
+  </div>
+
+  <!-- LED -->
+  <div class="led">
+    <div class="legs">
+      <div class="leg-line long"></div>
+      <div class="leg-line short"></div>
+    </div>
+    <div id="bulb" class="bulb"></div>
+  </div>
+
+</div>
+
+<div class="controls">
+  <div id="long" class="leg-choice" draggable="true" ondragstart="drag(event)">
+    Long leg (+)
+  </div>
+
+  <div id="short" class="leg-choice" draggable="true" ondragstart="drag(event)">
+    Short leg (–)
+  </div>
+
+  <div id="message" style="font-weight:bold;height:30px;"></div>
+
+  <button onclick="resetGame()">Reset</button>
+</div>
+
+<script>
+let connections = { red: null, black: null };
+let blown = false;
+
+function allowDrop(ev) {
+  ev.preventDefault();
+}
+
+function drag(ev) {
+  ev.dataTransfer.setData("text", ev.target.id);
+}
+
+function drop(ev, side) {
+  if (blown) return;
+
+  ev.preventDefault();
+  const id = ev.dataTransfer.getData("text");
+  ev.target.innerHTML = document.getElementById(id).innerText;
+  connections[side] = id;
+  check();
+}
+
+function batteryDrop(ev) {
+  ev.preventDefault();
+  blowLED();
+}
+
+function check() {
+  const bulb = document.getElementById("bulb");
+  const msg = document.getElementById("message");
+
+  if (connections.red === "long" && connections.black === "short") {
+    bulb.classList.add("on");
+    msg.innerHTML = "✨ LED glows! Correct polarity!";
+  } else if (connections.red && connections.black) {
+    bulb.classList.remove("on");
+    msg.innerHTML = "⚠️ Wrong polarity. Try swapping the legs.";
+  }
+}
+
+function blowLED() {
+  const bulb = document.getElementById("bulb");
+  const msg = document.getElementById("message");
+  blown = true;
+  bulb.classList.remove("on");
+  bulb.classList.add("blown");
+  msg.innerHTML = "💥 LED blew! Never connect LED directly to battery.";
+}
+
+function resetGame() {
+  blown = false;
+  connections = { red: null, black: null };
+  const bulb = document.getElementById("bulb");
+  bulb.classList.remove("on", "blown");
+  document.getElementById("message").innerHTML = "";
+  document.querySelectorAll(".playdoh").forEach(p => p.innerHTML = "Playdoh");
+}
+</script>
+
+</body>
+</html>
